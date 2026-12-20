@@ -1,86 +1,85 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daily Schedule</title>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 40px 20px;
-        }
-
-        input {
-            padding: 12px 20px;
-            font-size: 20px;
-            border: 1px solid #ccc;
-            border-radius: 8px;
-        }
-
-        #result {
-            margin: 30px auto;
-            padding: 30px;
-            max-width: 300px;
-            border-radius: 12px;
-            font-size: 64px;
-            font-weight: bold;
-        }
-
-        .option-a {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .option-b {
-            background: #dbeafe;
-            color: #1e40af;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Daily Schedule</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 20px; min-height: 100vh; display: grid; place-items: center; background: #f5f6f8; color: #172033; font: 16px system-ui, sans-serif; }
+    main { width: 100%; max-width: 400px; padding: 28px; border-radius: 24px; background: white; box-shadow: 0 8px 32px #1720330d; }
+    h1 { font-size: 27px; margin: 0 0 28px; }
+    label { display: block; font-weight: 600; margin-bottom: 8px; }
+    input { width: 100%; min-height: 52px; font: inherit; padding: 12px; border: 1px solid #cbd5e1; border-radius: 12px; background: white; color: inherit; }
+    #result { margin: 24px 0 16px; min-height: 190px; border-radius: 18px; display: grid; place-items: center; font-size: 100px; font-weight: 800; }
+    .option-a { background: #dcfce7; color: #166534; }
+    .option-b { background: #dbeafe; color: #1e40af; }
+    button { width: 100%; min-height: 48px; font: inherit; font-weight: 600; background: #f1f5f9; color: #172033; border: 0; border-radius: 12px; cursor: pointer; }
+    :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+  </style>
 </head>
-
 <body>
+  <main>
+    <h1>Daily Schedule</h1>
+    <label for="date">Select date</label>
+    <input type="date" id="date">
+    <div id="result" role="status" aria-live="polite"></div>
+    <button type="button" id="today">Back to today</button>
+  </main>
+  <script>
+    const dateInput = document.getElementById('date');
+    const result = document.getElementById('result');
+    const startDate = Date.UTC(2026, 11, 20);
 
-    <h2>Daily Schedule</h2>
+    function localDate() {
+      const now = new Date();
+      return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')].join('-');
+    }
 
-    <input type="date" id="date" onchange="calculate()">
+    function optionFor(date) {
+      const diff = (Date.parse(date) - startDate) / 86400000;
+      return diff % 2 === 0 ? 'A' : 'B';
+    }
 
-    <div id="result"></div>
+    function calculate() {
+      if (!dateInput.value || !Number.isFinite(Date.parse(dateInput.value))) {
+        result.textContent = '';
+        result.className = '';
+        return;
+      }
+      const option = optionFor(dateInput.value);
+      result.textContent = option;
+      result.className = option === 'A' ? 'option-a' : 'option-b';
+    }
 
-    <script>
-        const dateInput = document.getElementById('date');
-        const result = document.getElementById('result');
-
-        // Set today's local date as default.
-        const today = new Date();
-
-        dateInput.value = [
-            today.getFullYear(),
-            String(today.getMonth() + 1).padStart(2, '0'),
-            String(today.getDate()).padStart(2, '0')
-        ].join('-');
-
-        function calculate() {
-            if (!dateInput.value) {
-                result.textContent = '';
-                result.className = '';
-                return;
-            }
-
-            const startDate = Date.UTC(2026, 11, 20);
-            const selectedDate = Date.parse(dateInput.value);
-
-            const diff = (selectedDate - startDate) / 86400000;
-            const isA = diff % 2 === 0;
-
-            result.textContent = isA ? 'A' : 'B';
-            result.className = isA ? 'option-a' : 'option-b';
-        }
-
+    let lastToday = localDate();
+    function resetToday() {
+      lastToday = localDate();
+      dateInput.value = lastToday;
+      calculate();
+    }
+    function refreshToday() {
+      const current = localDate();
+      if (current !== lastToday) {
+        if (dateInput.value === lastToday) dateInput.value = current;
+        lastToday = current;
         calculate();
-    </script>
+      }
+    }
+    dateInput.addEventListener('input', calculate);
+    document.getElementById('today').addEventListener('click', resetToday);
+    document.addEventListener('visibilitychange', refreshToday);
+    window.addEventListener('focus', refreshToday);
+    setInterval(refreshToday, 1000);
+    resetToday();
 
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('./service-worker.js').catch(console.error);
+    }
+  </script>
 </body>
 </html>
